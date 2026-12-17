@@ -93,17 +93,17 @@ Settings → Dashboard, and the toggles are saved.
 ## Settings pages
 
 Categories (CRUD, score, reorder, archive; the color follows the score: red bad, gray neutral, green good), sleep window, goals, dashboard
-toggles, ntfy topic/test button, CSV export (`/export.csv?from=&to=`).
+toggles, ntfy phone-setup details + test button, CSV export (`/settings/export.csv?start=&end=`).
 
 ## Deployment
 
 ```
 docker-compose.yml
-  app    build: .            port 8000   volume ./data:/data   env TZ, PUBLIC_URL, NTFY_URL, NTFY_TOPIC
-  ntfy   binwiederhier/ntfy  port 8080   volume ./ntfy:/var/cache/ntfy   (base-url = Tailscale/LAN hostname)
+  app    build: .            port ${APP_PORT:-8000}   volume app-data:/data           env from .env (HOMELAB_HOST required)
+  ntfy   binwiederhier/ntfy  port ${NTFY_PORT:-8080}  volume ntfy-cache:/var/cache/ntfy (base-url = http://HOMELAB_HOST:NTFY_PORT)
 ```
 
-- `PUBLIC_URL` must be the Tailscale MagicDNS / LAN hostname so that notification buttons
+- `HOMELAB_HOST` must be the Tailscale MagicDNS / LAN hostname (it builds `PUBLIC_URL`) so that notification buttons
   work from the phone at home and away.
 - Phone setup: install the ntfy app → add server `http://<homelab>:8080` → subscribe to the topic.
 - APScheduler runs inside the app process (single worker), firing at :00/:15/:30/:45.
