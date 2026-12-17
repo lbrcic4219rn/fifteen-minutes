@@ -68,18 +68,18 @@
 <section class="card" id="notifications">
   <h2>🔔 Notifications</h2>
   <dl class="config">
-    <dt>ntfy server</dt><dd><code>{{ config.ntfy_url }}</code></dd>
+    <dt>ntfy server</dt><dd><code>{{ config.ntfy_phone_url }}</code></dd>
     <dt>Topic</dt><dd><code>{{ config.ntfy_topic }}</code></dd>
     <dt>App address (for buttons)</dt><dd><code>{{ config.base_url }}</code></dd>
     <dt>Reminders</dt><dd>{{ 'on, every 15 minutes while awake' if config.reminders_enabled else 'off' }}</dd>
   </dl>
-  <p class="muted small">Set these with the <code>NTFY_URL</code>, <code>NTFY_TOPIC</code>,
+  <p class="muted small">Set these with the <code>NTFY_URL</code>, <code>NTFY_PUBLIC_URL</code>, <code>NTFY_TOPIC</code>,
     <code>PUBLIC_URL</code> and <code>REMINDERS_ENABLED</code> environment variables.</p>
   <details>
     <summary>Phone setup</summary>
     <ol>
       <li>Install the <strong>ntfy</strong> app (Android or iOS).</li>
-      <li>In its settings, set the default server to <code>{{ config.ntfy_url }}</code>
+      <li>In its settings, set the default server to <code>{{ config.ntfy_phone_url }}</code>
         (must be reachable from the phone, e.g. over Tailscale).</li>
       <li>Subscribe to the topic <code>{{ config.ntfy_topic }}</code>.</li>
       <li>Send a test notification below.</li>

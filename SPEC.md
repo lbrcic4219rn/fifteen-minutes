@@ -8,7 +8,7 @@ productivity analytics. Runs on the homelab, reachable over LAN and Tailscale/Wi
 | Area | Choice |
 |---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, APScheduler |
-| Frontend | Server-rendered Jinja2 + HTMX, Chart.js for graphs, mobile-first CSS |
+| Frontend | Server-rendered Jinja2 with plain forms, charts drawn by the app (HTML/SVG, no chart library or CDN), mobile-first CSS |
 | Database | SQLite (single file on a Docker volume) |
 | Reminders | Self-hosted ntfy, bundled in docker-compose |
 | Classification | User-defined categories, each with a score from -2 to +2 |
@@ -82,9 +82,10 @@ Settings → Dashboard, and the toggles are saved.
 1. **Daily score + trend**: a line chart of the daily score, with a 7-day rolling average.
    *Daily score* = average category score over logged slots, mapped from −2..+2 to 0–100.
    *Productive hours* (slots with score > 0) are shown beside it.
-2. **Time per category**: a stacked bar chart per day/week plus a donut for the whole range.
-3. **Day heatmap**: rows = days, columns = 96 slots, colored by category or by score
-   (toggle). Shows *when* you are productive.
+2. **Time per category**: sorted horizontal bars for the range, plus each day stacked by
+   productivity level (−2 … +2).
+3. **Day heatmap**: rows = days, columns = awake 15-minute slots, colored by score. Not by
+   category: 12+ category colors can't be told apart reliably. Shows *when* you are productive.
 4. **Goals**: progress bars, e.g. "Deep work ≥ 20h / week", "Social media ≤ 5h / week",
    colored by on-track or off-track status.
 5. **Coverage**: logged ÷ awake slots for the range.
@@ -134,6 +135,16 @@ Dockerfile, docker-compose.yml, pyproject.toml
 5. Dashboard: 4 widgets, toggles, range selector.
 6. Settings pages, goals, CSV export.
 7. Docker Compose, README with phone setup.
+
+All seven are done.
+
+## Open question
+
+iPhone reminders while the ntfy app is closed. iOS only wakes closed apps through Apple's
+push service, so a fully local ntfy can't do it. Options: keep it local (reminders only with
+the ntfy app open), relay a wake-up ping through ntfy.sh (`NTFY_UPSTREAM_BASE_URL`, no
+message content leaves the network), or a fully local calendar feed (.ics of awake slots
+with alerts that fire on the phone itself) or iOS Shortcuts automations.
 
 ## Out of scope (for now)
 

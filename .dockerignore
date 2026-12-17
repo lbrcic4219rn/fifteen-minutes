@@ -1,0 +1,12 @@
+.git
+.venv
+.claude
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data
+ntfy
+tests
+*.db
+*.db-*
+.env

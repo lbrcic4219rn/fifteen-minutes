@@ -1,0 +1,53 @@
+# fifteen-minutes: the tracker app plus a self-hosted ntfy server for reminders.
+# Configure it in .env (copy .env.example). Start with: docker compose up -d --build
+
+services:
+  app:
+    build: .
+    image: fifteen-minutes:latest
+    restart: unless-stopped
+    depends_on:
+      - ntfy
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      TZ: ${TZ:-Europe/Belgrade}
+      # Where your phone reaches the app; used by the notification buttons.
+      PUBLIC_URL: http://${HOMELAB_HOST:?Set HOMELAB_HOST in .env}:${APP_PORT:-8000}
+      # The app talks to ntfy over the internal Docker network...
+      NTFY_URL: http://ntfy:80
+      # ...and your phone uses this address (shown on the Settings page).
+      NTFY_PUBLIC_URL: http://${HOMELAB_HOST}:${NTFY_PORT:-8080}
+      NTFY_TOPIC: ${NTFY_TOPIC:-fifteen-minutes}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-true}
+    volumes:
+      - app-data:/data
+
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    command: serve
+    restart: unless-stopped
+    ports:
+      - "${NTFY_PORT:-8080}:80"
+    environment:
+      TZ: ${TZ:-Europe/Belgrade}
+      NTFY_BASE_URL: http://${HOMELAB_HOST}:${NTFY_PORT:-8080}
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_CACHE_DURATION: 24h
+      # Everything stays on your network. iPhones only get notifications while the ntfy
+      # app is open unless you relay a wake-up ping through ntfy.sh (no message content
+      # is sent there) -- see the README before enabling:
+      # NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  app-data:
+  ntfy-cache:

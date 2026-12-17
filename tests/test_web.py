@@ -60,3 +60,11 @@ def test_day_view_navigation(client):
     assert "Wednesday 16 Dec" in r.text
     assert 'href="/day?date=2026-12-17"' in r.text
     assert client.get("/day?date=bad").status_code == 400
+
+
+def test_healthz_and_icons(client):
+    assert client.get("/healthz").json() == {"ok": True}
+    r = client.get("/favicon.ico", follow_redirects=False)
+    assert r.headers["location"] == "/static/icons/icon.svg"
+    assert client.get("/static/manifest.webmanifest").json()["start_url"] == "/log"
+    assert client.get("/static/icons/apple-touch-icon.png").status_code == 200

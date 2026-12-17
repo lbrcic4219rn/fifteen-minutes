@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -49,6 +50,17 @@ def create_app() -> FastAPI:
     @app.get("/", include_in_schema=False)
     def index():
         return RedirectResponse("/log")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        return RedirectResponse("/static/icons/icon.svg", status_code=301)
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz():
+        """For the Docker health check: the app answers and the database is reachable."""
+        with Session(get_engine()) as session:
+            session.execute(text("SELECT 1"))
+        return {"ok": True}
 
     return app
 
