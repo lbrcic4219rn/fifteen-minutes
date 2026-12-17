@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Goals · fifteen-minutes{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{% include "_settings_nav.html" %}
+{% if notice %}<p class="flash">✓ {{ notice }}</p>{% endif %}
+
+<section class="card">
+  <h2>Goals</h2>
+  <p class="muted">Targets for a category per day, week (from Monday) or month. Progress shows on the
+    <a href="/dashboard">Stats</a> page.</p>
+  {% if goals %}
+  <ul class="goal-list">
+    {% for g in goals %}
+    <li class="{{ 'paused' if not g.active }}">
+      <span>{{ g.category.icon }} <strong>{{ g.category.name }}</strong>
+        {{ 'at least' if g.comparator == 'gte' else 'at most' }}
+        {{ '%g' | format(g.hours) }} h a {{ g.period }}
+        {% if not g.active %}<span class="tag">paused</span>{% endif %}</span>
+      <span class="goal-actions">
+        <form method="post" action="/settings/goals/{{ g.id }}/active">
+          <input type="hidden" name="active" value="{{ 'false' if g.active else 'true' }}">
+          <button type="submit" class="link-btn">{{ 'Pause' if g.active else 'Resume' }}</button>
+        </form>
+        <form method="post" action="/settings/goals/{{ g.id }}/delete"
+              data-confirm="Delete this goal?" onsubmit="return confirm(this.dataset.confirm)">
+          <button type="submit" class="link-btn danger">Delete</button>
+        </form>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No goals yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Add a goal</h2>
+  <form method="post" action="/settings/goals" class="row-form">
+    <label>Category
+      <select name="category_id" required>
+        {% for c in categories %}<option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Target
+      <select name="comparator">
+        <option value="gte">at least</option>
+        <option value="lte">at most</option>
+      </select>
+    </label>
+    <label>Hours <input type="number" name="hours" required min="0.25" max="744" step="0.25" value="5" class="hours-input"></label>
+    <label>Per
+      <select name="period">
+        <option value="day">day</option>
+        <option value="week" selected>week</option>
+        <option value="month">month</option>
+      </select>
+    </label>
+    <button type="submit" class="primary-btn">Add goal</button>
+  </form>
+</section>
+{% endblock %}

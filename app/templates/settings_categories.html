@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Categories · fifteen-minutes{% endblock %}
+{% macro score_select(selected) %}
+<select name="score">
+  {% for s in scores %}
+  <option value="{{ s }}" {{ 'selected' if s == selected }}>{{ '%+d' | format(s) if s else '0' }} · {{ {2: 'very productive', 1: 'productive', 0: 'neutral', -1: 'unproductive', -2: 'very unproductive'}[s] }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% block content %}
+<h1>Settings</h1>
+{% include "_settings_nav.html" %}
+{% if notice %}<p class="flash">✓ {{ notice }}</p>{% endif %}
+
+<section class="card">
+  <h2>Categories</h2>
+  <p class="muted">The score decides how productive the time counts: −2 is a waste, +2 is your best work.
+    Archived categories are hidden when logging but stay in your stats.</p>
+  <ul class="cat-list">
+    {% for c in categories %}
+    <li id="cat-{{ c.id }}" class="{{ 'archived' if c.archived }}">
+      <div class="cat-row">
+        <span class="swatch" style="--cat: {{ c.color }}"></span>
+        <span class="cat-title">{{ c.icon }} {{ c.name }}
+          {% if c.archived %}<span class="tag">archived</span>{% endif %}</span>
+        <span class="score-badge lvl{{ c.score }}">{{ '%+d' | format(c.score) if c.score else '0' }}</span>
+        <span class="usage muted">{{ '%g' | format(((counts.get(c.id, 0)) / 4) | round(1)) }} h</span>
+        <form method="post" action="/settings/categories/{{ c.id }}/move" class="move">
+          <button type="submit" name="direction" value="-1" aria-label="Move {{ c.name }} up" {{ 'disabled' if loop.first }}>↑</button>
+          <button type="submit" name="direction" value="1" aria-label="Move {{ c.name }} down" {{ 'disabled' if loop.last }}>↓</button>
+        </form>
+      </div>
+      <details class="cat-edit">
+        <summary>Edit</summary>
+        <form method="post" action="/settings/categories/{{ c.id }}" class="row-form">
+          <label>Name <input type="text" name="name" required maxlength="60" value="{{ c.name }}"></label>
+          <label>Icon <input type="text" name="icon" maxlength="16" value="{{ c.icon }}" class="icon-input"></label>
+          <label>Color <input type="color" name="color" value="{{ c.color }}"></label>
+          <label>Score {{ score_select(c.score) }}</label>
+          <button type="submit" class="primary-btn">Save</button>
+        </form>
+        <div class="cat-actions">
+          <form method="post" action="/settings/categories/{{ c.id }}/archive">
+            <input type="hidden" name="archived" value="{{ 'false' if c.archived else 'true' }}">
+            <button type="submit" class="link-btn">{{ 'Restore' if c.archived else 'Archive' }}</button>
+          </form>
+          {% if not counts.get(c.id) %}
+          <form method="post" action="/settings/categories/{{ c.id }}/delete"
+                data-confirm="Delete {{ c.name }}? This cannot be undone." onsubmit="return confirm(this.dataset.confirm)">
+            <button type="submit" class="link-btn danger">Delete</button>
+          </form>
+          {% else %}
+          <span class="muted small">Has logged time, so it can be archived but not deleted.</span>
+          {% endif %}
+        </div>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Add a category</h2>
+  <form method="post" action="/settings/categories" class="row-form">
+    <label>Name <input type="text" name="name" required maxlength="60" placeholder="e.g. Reading"></label>
+    <label>Icon <input type="text" name="icon" maxlength="16" placeholder="📖" class="icon-input"></label>
+    <label>Color <input type="color" name="color" value="#64748b"></label>
+    <label>Score {{ score_select(0) }}</label>
+    <button type="submit" class="primary-btn">Add</button>
+  </form>
+</section>
+{% endblock %}

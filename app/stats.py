@@ -314,7 +314,3 @@ def save_widgets(session: Session, enabled: set[str]) -> None:
     else:
         setting.value = value
     session.commit()
-
-
-def all_categories(session: Session) -> list[Category]:
-    return list(session.scalars(select(Category).order_by(Category.sort_order, Category.id)))

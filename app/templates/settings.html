@@ -1,7 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Settings · fifteen-minutes{% endblock %}
+{% block title %}Settings · fifteen-minutes<section class="card" id="export">
+  <h2>📤 Export</h2>
+  <p class="muted">Download your logged slots as a CSV file (opens in Excel, Numbers or Google Sheets).
+    Leave the dates empty to export everything.</p>
+  <form method="get" action="/settings/export.csv" class="row-form">
+    <label>From <input type="date" name="start"></label>
+    <label>To <input type="date" name="end"></label>
+    <button type="submit" class="primary-btn">Download CSV</button>
+  </form>
+</section>
+{% endblock %}
 {% block content %}
 <h1>Settings</h1>
+{% include "_settings_nav.html" %}
 {% if notice %}<p class="flash">✓ {{ notice }}</p>{% endif %}
 {% if error %}<p class="flash error">⚠ {{ error }}</p>{% endif %}
 
@@ -76,6 +87,16 @@
   </details>
   <form method="post" action="/settings/notify-test">
     <button type="submit" class="primary-btn">Send test notification</button>
+  </form>
+</section>
+<section class="card" id="export">
+  <h2>📤 Export</h2>
+  <p class="muted">Download your logged slots as a CSV file (opens in Excel, Numbers or Google Sheets).
+    Leave the dates empty to export everything.</p>
+  <form method="get" action="/settings/export.csv" class="row-form">
+    <label>From <input type="date" name="start"></label>
+    <label>To <input type="date" name="end"></label>
+    <button type="submit" class="primary-btn">Download CSV</button>
   </form>
 </section>
 {% endblock %}

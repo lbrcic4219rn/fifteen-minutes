@@ -1,0 +1,6 @@
+<nav class="subnav" aria-label="Settings sections">
+  {% set p = request.url.path %}
+  <a href="/settings" class="{{ 'active' if p == '/settings' }}">General</a>
+  <a href="/settings/categories" class="{{ 'active' if p == '/settings/categories' }}">Categories</a>
+  <a href="/settings/goals" class="{{ 'active' if p == '/settings/goals' }}">Goals</a>
+</nav>
