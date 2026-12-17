@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Stats · fifteen-minutes{% endblock %}
+{% macro hours(h) %}{{ '%g' | format(h | round(1)) }} h{% endmacro %}
+{% macro pct(v) %}{{ '–' if v is none else (v | round | int) }}{% endmacro %}
+{% block content %}
+
+{# --- Filters: one row above everything they scope --------------------- #}
+<div class="filters">
+  <nav class="presets" aria-label="Date range">
+    {% for key, label in presets.items() %}
+    <a href="/dashboard?range={{ key }}" class="{{ 'active' if preset == key }}"
+       {% if preset == key %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <details class="custom-range" {% if preset == 'custom' %}open{% endif %}>
+    <summary>Custom</summary>
+    <form method="get" action="/dashboard" class="row-form">
+      <input type="hidden" name="range" value="custom">
+      <label>From <input type="date" name="start" required value="{{ dash.start.isoformat() }}" max="{{ today.isoformat() }}"></label>
+      <label>To <input type="date" name="end" required value="{{ dash.end.isoformat() }}" max="{{ today.isoformat() }}"></label>
+      <button type="submit" class="primary-btn">Apply</button>
+    </form>
+  </details>
+</div>
+<p class="muted range-label">
+  {% if dash.start == dash.end %}{{ dash.start.strftime('%a %-d %b %Y') }}
+  {% else %}{{ dash.start.strftime('%-d %b') }} – {{ dash.end.strftime('%-d %b %Y') }}{% endif %}
+</p>
+
+{% set any_widget = widgets.values() | select | list %}
+
+{# --- Score + trend ------------------------------------------------------ #}
+{% if widgets.score_trend %}
+<section class="card widget">
+  <h2>Productivity score</h2>
+  <div class="hero">
+    <span class="hero-value">{{ pct(dash.score) }}</span><span class="hero-unit">/ 100</span>
+  </div>
+  <p class="muted">Average of your logged slots, where −2 → 0 and +2 → 100. 50 is neutral.</p>
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Productive time</span><span class="tile-value">{{ hours(dash.productive_hours) }}</span></div>
+    <div class="tile"><span class="tile-label">Logged time</span><span class="tile-value">{{ hours(dash.logged_hours) }}</span></div>
+  </div>
+
+  {% if trend %}
+  <div class="legend">
+    <span><i class="key-dot"></i>Daily score</span>
+    <span><i class="key-line"></i>7-day average</span>
+  </div>
+  <div class="plot">
+    <div class="y-ticks" aria-hidden="true">
+      <span style="bottom: 100%">100</span><span style="bottom: 50%">50</span><span style="bottom: 0%">0</span>
+    </div>
+    <div class="plot-area">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <line class="grid" x1="0" y1="0" x2="100" y2="0"/>
+        <line class="axis" x1="0" y1="100" x2="100" y2="100"/>
+        <line class="ref" x1="0" y1="50" x2="100" y2="50"/>
+        <path class="rolling" d="{{ trend.rolling_path }}"/>
+        {% for p in trend.dots %}
+        <line class="dot-ring" x1="{{ p.x }}" y1="{{ p.y }}" x2="{{ p.x }}" y2="{{ p.y }}"/>
+        <line class="dot" x1="{{ p.x }}" y1="{{ p.y }}" x2="{{ p.x }}" y2="{{ p.y }}"/>
+        {% endfor %}
+      </svg>
+      <span class="ref-label">Neutral 50</span>
+      {% for b in trend.bands %}
+      <span class="band" style="left: {{ b.left }}%; width: {{ b.width }}%" data-tip="{{ b.tip }}" tabindex="0"></span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="x-labels" aria-hidden="true">
+    {% for x, label in x_labels %}<span style="left: {{ x }}%">{{ label }}</span>{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted small">Pick a range of 2 days or more to see the trend.</p>
+  {% endif %}
+
+  <details class="table-view">
+    <summary>Show table</summary>
+    <table>
+      <thead><tr><th>Day</th><th>Score</th><th>7-day avg</th><th>Productive</th><th>Logged</th></tr></thead>
+      <tbody>
+        {% for d in dash.days %}
+        <tr><td><a href="/day?date={{ d.day.isoformat() }}">{{ d.day.strftime('%a %-d %b') }}</a></td>
+          <td>{{ pct(d.score) }}</td><td>{{ pct(d.rolling) }}</td>
+          <td>{{ hours(d.productive_hours) }}</td><td>{{ hours(d.logged / 4) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endif %}
+
+{# --- Coverage ----------------------------------------------------------- #}
+{% if widgets.coverage %}
+<section class="card widget">
+  <h2>Coverage</h2>
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Awake time logged</span>
+      <span class="tile-value">{{ pct(dash.coverage) }}{% if dash.coverage is not none %}%{% endif %}</span></div>
+    <div class="tile"><span class="tile-label">Slots logged</span>
+      <span class="tile-value">{{ dash.logged }} / {{ dash.awake }}</span></div>
+  </div>
+  {% if dash.days | length > 1 %}
+  <div class="plot">
+    <div class="y-ticks" aria-hidden="true">
+      <span style="bottom: 100%">100%</span><span style="bottom: 50%">50%</span><span style="bottom: 0%">0%</span>
+    </div>
+    <div class="plot-area columns">
+      {% for d in dash.days %}
+      <span class="col-slot" data-tip="{{ pct(d.coverage) }}{{ '%' if d.coverage is not none }} logged · {{ d.logged }} of {{ d.awake }} slots · {{ d.day.strftime('%a %-d %b') }}" tabindex="0">
+        <span class="col single" style="height: {{ d.coverage or 0 }}%"></span>
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="x-labels" aria-hidden="true">
+    {% for x, label in x_labels %}<span style="left: {{ x }}%">{{ label }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  <p class="muted small">Sleep and time that hasn't happened yet are left out.</p>
+</section>
+{% endif %}
+
+{# --- Time per category -------------------------------------------------- #}
+{% if widgets.time_per_category %}
+<section class="card widget">
+  <h2>Time per category</h2>
+  {% if dash.categories %}
+  <ul class="hbars">
+    {% for c in dash.categories %}
+    <li data-tip="{{ hours(c.hours) }} · {{ c.category.name }} · score {{ '%+d' | format(c.category.score) }}" tabindex="0">
+      <span class="hbar-label">{{ c.category.icon }} {{ c.category.name }}</span>
+      <span class="hbar-track">
+        <span class="hbar" style="width: {{ 100 * c.hours / dash.max_category_hours }}%; --cat: {{ c.category.color }}"></span>
+        <span class="hbar-value">{{ hours(c.hours) }}</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if dash.days | length > 1 %}
+  <h3>By productivity level, per day</h3>
+  <div class="legend">
+    {% for score, name in levels %}<span><i class="key-rect lvl{{ score }}"></i>{{ name }}</span>{% endfor %}
+  </div>
+  <div class="plot">
+    <div class="y-ticks" aria-hidden="true">
+      <span style="bottom: 100%">{{ hours(dash.max_day_hours) }}</span><span style="bottom: 0%">0</span>
+    </div>
+    <div class="plot-area columns">
+      {% for d in dash.days %}
+      <span class="col-slot" tabindex="0"
+            data-tip="{{ hours(d.logged / 4) }} logged · {% for score, name in levels %}{{ name }} {{ hours(d.levels[score] / 4) }}{{ ' · ' if not loop.last }}{% endfor %} · {{ d.day.strftime('%a %-d %b') }}">
+        <span class="stack" style="height: {{ (100 * d.logged / 4 / dash.max_day_hours) if dash.max_day_hours else 0 }}%">
+          {% for score, name in levels | reverse %}{% if d.levels[score] %}
+          <span class="seg lvl{{ score }}" style="flex-grow: {{ d.levels[score] }}"></span>
+          {% endif %}{% endfor %}
+        </span>
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="x-labels" aria-hidden="true">
+    {% for x, label in x_labels %}<span style="left: {{ x }}%">{{ label }}</span>{% endfor %}
+  </div>
+  <details class="table-view">
+    <summary>Show table</summary>
+    <table>
+      <thead><tr><th>Day</th>{% for score, name in levels %}<th>{{ '%+d' | format(score) }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for d in dash.days %}
+        <tr><td>{{ d.day.strftime('%a %-d %b') }}</td>
+          {% for score, name in levels %}<td>{{ hours(d.levels[score] / 4) }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+  {% else %}
+  <p class="muted">Nothing logged in this range yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# --- Heatmap ------------------------------------------------------------ #}
+{% if widgets.heatmap %}
+<section class="card widget">
+  <h2>When you're productive</h2>
+  <div class="legend">
+    {% for score, name in levels %}<span><i class="key-rect lvl{{ score }}"></i>{{ name }}</span>{% endfor %}
+    <span><i class="key-rect empty"></i>Not logged</span>
+  </div>
+  {% set ncols = dash.heat_columns | length %}
+  {% if ncols %}
+  <div class="heatmap" style="--cols: {{ ncols }}">
+    <span></span>
+    <div class="heat-hours" aria-hidden="true">
+      {% for t in dash.heat_columns %}{% if t.endswith(':00') and (t[:2] | int) % 3 == 0 %}
+      <span style="left: {{ 100 * loop.index0 / ncols }}%">{{ t[:2] }}</span>
+      {% endif %}{% endfor %}
+    </div>
+    {% for row in dash.heat_rows %}
+    <a class="heat-day" href="/day?date={{ row.day.isoformat() }}">{{ row.day.strftime('%a %-d') }}</a>
+    <div class="heat-row">
+      {% for c in row.cells %}
+      {% if c.state == 'logged' %}
+      <span class="cell lvl{{ c.score }}" data-tip="{{ c.icon }} {{ c.category }} ({{ '%+d' | format(c.score) }}) · {{ c.start | slot_range }}{% if c.note %} · {{ c.note }}{% endif %} · {{ row.day.strftime('%a %-d %b') }}"></span>
+      {% elif c.state == 'empty' %}
+      <span class="cell empty" data-tip="Not logged · {{ c.start | slot_range }} · {{ row.day.strftime('%a %-d %b') }}"></span>
+      {% else %}<span class="cell"></span>{% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small">Tap a day to open it. Blank cells are sleep or still to come.</p>
+  {% else %}
+  <p class="muted">No awake time in this range.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# --- Goals -------------------------------------------------------------- #}
+{% if widgets.goals %}
+<section class="card widget">
+  <h2>Goals</h2>
+  {% if goals %}
+  <ul class="goals">
+    {% for g in goals %}
+    <li>
+      <div class="goal-head">
+        <span>{{ g.goal.category.icon }} {{ g.goal.category.name }}
+          {{ '≥' if g.goal.comparator == 'gte' else '≤' }} {{ hours(g.goal.hours) }} {{ g.period_label }}</span>
+        <span class="status {{ g.tone }}">{{ g.label }}</span>
+      </div>
+      <div class="meter {{ g.tone }}" role="meter" aria-valuemin="0" aria-valuemax="{{ g.goal.hours }}" aria-valuenow="{{ g.hours }}"
+           aria-label="{{ g.goal.category.name }}: {{ hours(g.hours) }} of {{ hours(g.goal.hours) }}">
+        <span style="width: {{ g.pct }}%"></span>
+      </div>
+      <p class="muted small">{{ hours(g.hours) }} of {{ hours(g.goal.hours) }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No goals yet. You'll be able to add them in Settings soon, e.g. "Deep work ≥ 20 h a week".</p>
+  {% endif %}
+  <p class="muted small">Goals always show the current day, week (from Monday) or month.</p>
+</section>
+{% endif %}
+
+{% if not any_widget %}
+<p class="muted caught-up">All widgets are hidden. Turn some on below.</p>
+{% endif %}
+
+{# --- Widget toggles ----------------------------------------------------- #}
+<details class="card customize">
+  <summary>Customize dashboard</summary>
+  <form method="post" action="/dashboard/widgets" id="widget-form">
+    <input type="hidden" name="query" value="{{ query }}">
+    {% for key, name in widget_names.items() %}
+    <label class="toggle"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if widgets[key] }}> {{ name }}</label>
+    {% endfor %}
+    <noscript><button type="submit" class="primary-btn">Save</button></noscript>
+  </form>
+</details>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  // Save widget toggles as soon as one changes.
+  document.getElementById("widget-form")?.addEventListener("change", (e) => e.currentTarget.submit());
+</script>
+{% endblock %}

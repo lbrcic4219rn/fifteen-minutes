@@ -11,11 +11,14 @@
   <nav class="topnav">
     <a href="/log" class="{{ 'active' if request.url.path == '/log' }}">Log</a>
     <a href="/day" class="{{ 'active' if request.url.path == '/day' }}">Day</a>
+    <a href="/dashboard" class="{{ 'active' if request.url.path == '/dashboard' }}">Stats</a>
     <a href="/settings" class="{{ 'active' if request.url.path == '/settings' }}">Settings</a>
   </nav>
   <main>
     {% block content %}{% endblock %}
   </main>
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <script src="{{ url_for('static', path='tooltip.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
