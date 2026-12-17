@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def upgrade_db(engine: Engine) -> None:
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
-    with engine.begin() as connection:
-        cfg.attributes["connection"] = connection
-        command.upgrade(cfg, "head")
+    # migrations/env.py opens its own connection: it has to switch SQLite's foreign
+    # keys off before any transaction starts, which a connection handed over from
+    # engine.begin() would already be inside.
+    cfg.attributes["engine"] = engine
+    command.upgrade(cfg, "head")

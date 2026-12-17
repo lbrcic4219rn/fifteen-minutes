@@ -14,13 +14,13 @@
 
 <section class="card">
   <h2>Categories</h2>
-  <p class="muted">The score decides how productive the time counts: −2 is a waste, +2 is your best work.
+  <p class="muted">The score decides how productive the time counts, from −2 (a waste) to +2 (your best work),
+    and sets the category's color: red for unproductive, gray for neutral, green for productive.
     Archived categories are hidden when logging but stay in your stats.</p>
   <ul class="cat-list">
     {% for c in categories %}
     <li id="cat-{{ c.id }}" class="{{ 'archived' if c.archived }}">
       <div class="cat-row">
-        <span class="swatch" style="--cat: {{ c.color }}"></span>
         <span class="cat-title">{{ c.icon }} {{ c.name }}
           {% if c.archived %}<span class="tag">archived</span>{% endif %}</span>
         <span class="score-badge lvl{{ c.score }}">{{ '%+d' | format(c.score) if c.score else '0' }}</span>
@@ -35,7 +35,6 @@
         <form method="post" action="/settings/categories/{{ c.id }}" class="row-form">
           <label>Name <input type="text" name="name" required maxlength="60" value="{{ c.name }}"></label>
           <label>Icon <input type="text" name="icon" maxlength="16" value="{{ c.icon }}" class="icon-input"></label>
-          <label>Color <input type="color" name="color" value="{{ c.color }}"></label>
           <label>Score {{ score_select(c.score) }}</label>
           <button type="submit" class="primary-btn">Save</button>
         </form>
@@ -64,7 +63,6 @@
   <form method="post" action="/settings/categories" class="row-form">
     <label>Name <input type="text" name="name" required maxlength="60" placeholder="e.g. Reading"></label>
     <label>Icon <input type="text" name="icon" maxlength="16" placeholder="📖" class="icon-input"></label>
-    <label>Color <input type="color" name="color" value="#64748b"></label>
     <label>Score {{ score_select(0) }}</label>
     <button type="submit" class="primary-btn">Add</button>
   </form>

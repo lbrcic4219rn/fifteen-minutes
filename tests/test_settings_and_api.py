@@ -57,7 +57,7 @@ def test_tonight_override_and_remove(client):
     )
     assert "Override saved" in r.text
     assert "01:30 → 09:00" in r.text
-    assert "🌙 Tonight: 01:30 →" in client.get("/log").text
+    assert "Tonight: 01:30 →" in client.get("/log").text
 
     r = client.post("/settings/sleep/override/delete", data={"night": "2026-12-17"})
     assert "Override removed" in r.text

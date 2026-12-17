@@ -4,7 +4,7 @@
 
 {% if just_logged %}
 <p class="flash">✓ {{ just_logged.slot_start | slot_range }} logged as
-  <strong>{{ just_logged.category.icon }} {{ just_logged.category.name }}</strong></p>
+  <strong>{{ just_logged.category.name }}</strong></p>
 {% endif %}
 
 {% with next_url = "/log" %}{% include "_snooze.html" %}{% endwith %}
@@ -16,14 +16,14 @@
     <p class="muted">{{ target | long_date }}{% if target == current_slot %} · in progress{% endif %}</p>
     <h1>{{ target | slot_range }}</h1>
     {% if existing %}
-    <p class="muted">Currently: {{ existing.category.icon }} {{ existing.category.name }}</p>
+    <p class="muted">Currently: {{ existing.category.name }}</p>
     {% endif %}
   </header>
 
   {% if previous %}
   <button type="submit" name="category_id" value="{{ previous.category_id }}"
           class="same-btn" style="--cat: {{ previous.category.color }}">
-    ↻ Same as before: <strong>{{ previous.category.icon }} {{ previous.category.name }}</strong>
+    ↻ Same as before: <strong>{{ previous.category.name }}</strong>
   </button>
   {% endif %}
 
@@ -45,14 +45,14 @@
 
 {% else %}
 <section class="caught-up">
-  <h1>All caught up 🎉</h1>
+  <h1>All caught up</h1>
   <p class="muted">Every slot that has ended is logged.</p>
   <p><a class="button" href="/log?slot={{ current_slot | slot_key }}">Log the current slot ({{ current_slot | slot_range }})</a></p>
   <p><a href="/day">Open day view</a></p>
 </section>
 {% endif %}
 
-<p class="tonight muted">🌙 Tonight: {{ tonight_window.sleep_start.strftime('%H:%M') }} →
+<p class="tonight muted">Tonight: {{ tonight_window.sleep_start.strftime('%H:%M') }} →
   {{ tonight_window.wake_time.strftime('%H:%M') }} · <a href="/settings#sleep">change</a></p>
 
 {% endblock %}

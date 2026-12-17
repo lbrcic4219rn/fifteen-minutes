@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .cat-btn:hover, .cat-btn:focus-visible { background: color-mix(in srgb, var(--cat) 12%, var(--card)); }
 .cat-btn.selected { background: color-mix(in srgb, var(--cat) 25%, var(--card)); border-color: var(--cat); }
-.cat-icon { font-size: 1.3rem; flex-shrink: 0; }
+.cat-icon { font-size: 1rem; flex-shrink: 0; }
 .cat-name {
   font-weight: 600; min-width: 0; overflow-wrap: break-word;
   /* Scale with the tile so long names like "Entertainment" fit narrow tiles. */
@@ -117,7 +117,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot.logged { background: var(--cat); }
 .slot.future { opacity: 0.35; cursor: default; }
 .slot.selected { outline: 3px solid var(--fg); outline-offset: 1px; }
-.slot-icon { font-size: 1.1rem; }
+.slot-icon { font-size: 0.85rem; }
 .slot-note-dot {
   position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%;
   background: white; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3);
@@ -213,16 +213,19 @@ select {
 .snooze-until label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 0.2rem; }
 
 /* ===== Dashboard ======================================================== */
-/* Score levels: diverging red <-> gray <-> blue, validated per mode. */
+/* Score levels: red (bad) <-> gray <-> green (good). Validated per mode, including
+   colorblind separation: green steps sit darker than their red counterparts. */
 :root {
-  --lvl-n2: #dc3c3d; --lvl-n1: #f09090; --lvl-0: #cfcfcf; --lvl-p1: #84b9f3; --lvl-p2: #2370cd;
+  --lvl-n2: #e55a5a; --lvl-n1: #f4a0a0; --lvl-0: #cfcfcf; --lvl-p1: #36987a; --lvl-p2: #0b5d3b;
+  --lvl-p2-ink: #ffffff; --lvl-n1-ink: #0b0b0b; --lvl-n2-ink: #ffffff;
   --series: #2370cd; --series-soft: #84b9f3;
   --grid: #e7e7e7; --axis: #c2c2c2;
   --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --lvl-n2: #eb6263; --lvl-n1: #a3302f; --lvl-0: #475569; --lvl-p1: #1757ac; --lvl-p2: #6aabf1;
+    --lvl-n2: #eb6263; --lvl-n1: #a3302f; --lvl-0: #475569; --lvl-p1: #17675a; --lvl-p2: #3fc2a3;
+    --lvl-p2-ink: #0b0b0b; --lvl-n1-ink: #ffffff; --lvl-n2-ink: #0b0b0b;
     --series: #6aabf1; --series-soft: #1757ac;
     --grid: #26324a; --axis: #3a4660;
   }
@@ -371,15 +374,17 @@ select {
 }
 .cat-list, .goal-list { list-style: none; padding: 0; margin: 0.6rem 0 0; }
 .cat-list li { border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
-.cat-list li.archived .cat-title, .cat-list li.archived .swatch { opacity: 0.5; }
-.cat-row { display: grid; grid-template-columns: 14px 1fr auto auto auto; align-items: center; gap: 0.5rem; }
-.swatch { width: 14px; height: 14px; border-radius: 4px; background: var(--cat); }
+.cat-list li.archived .cat-title, .cat-list li.archived .score-badge { opacity: 0.5; }
+.cat-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 0.5rem; }
 .cat-title { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .score-badge {
   font-size: 0.75rem; font-weight: 700; min-width: 2rem; text-align: center; padding: 0.1rem 0.3rem;
   border-radius: 6px; color: #fff; font-variant-numeric: tabular-nums;
 }
 .score-badge.lvl0 { color: var(--fg); }
+.score-badge.lvl2 { color: var(--lvl-p2-ink); }
+.score-badge.lvl-1 { color: var(--lvl-n1-ink); }
+.score-badge.lvl-2 { color: var(--lvl-n2-ink); }
 .usage { font-size: 0.8rem; font-variant-numeric: tabular-nums; min-width: 3rem; text-align: right; }
 .move { display: flex; gap: 2px; }
 .move button {
@@ -397,7 +402,6 @@ input[type="text"], input[type="number"] {
 }
 .icon-input { width: 4rem; text-align: center; }
 .hours-input { width: 5.5rem; }
-input[type="color"] { width: 3rem; height: 2.4rem; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); }
 .row-form select { width: auto; }
 .goal-list li {
   display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;

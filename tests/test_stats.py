@@ -167,7 +167,7 @@ def test_dashboard_shows_logged_data(client):
         },
     )
     r = client.get("/dashboard?range=7d")
-    assert "💻 Deep work" in r.text
+    assert "Deep work" in r.text
     assert 'class="cell lvl2"' in r.text
 
 

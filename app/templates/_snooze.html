@@ -1,8 +1,8 @@
 {# Snooze banner when active, otherwise the snooze controls. Expects `snooze`, `categories`, `next_url`. #}
 {% if snooze %}
 <div class="snooze-banner">
-  <span>😴 Snoozed until <strong>{{ snooze.end | hm }}</strong>{% if snooze.category %}
-    · logging as {{ snooze.category.icon }} {{ snooze.category.name }}{% endif %}</span>
+  <span>Snoozed until <strong>{{ snooze.end | hm }}</strong>{% if snooze.category %}
+    · logging as {{ snooze.category.name }}{% endif %}</span>
   <form method="post" action="/snooze/end">
     <input type="hidden" name="next" value="{{ next_url }}">
     <button type="submit" class="link-btn">End now</button>
@@ -10,7 +10,7 @@
 </div>
 {% else %}
 <details class="snooze-box">
-  <summary>😴 Snooze reminders</summary>
+  <summary>Snooze reminders</summary>
   <form method="post" action="/snooze">
     <input type="hidden" name="next" value="{{ next_url }}">
     <label class="snooze-cat">
@@ -18,7 +18,7 @@
       <select name="category_id">
         <option value="">Don't log, I'll fill it in later</option>
         {% for c in categories %}
-        <option value="{{ c.id }}">Log as {{ c.icon }} {{ c.name }}</option>
+        <option value="{{ c.id }}">Log as {{ c.name }}</option>
         {% endfor %}
       </select>
     </label>

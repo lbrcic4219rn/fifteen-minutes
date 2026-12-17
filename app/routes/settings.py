@@ -103,7 +103,7 @@ def notify_test():
     settings = get_settings()
     msg = Message(
         title="fifteen-minutes",
-        message="Test notification: reminders are working 🎉",
+        message="Test notification: reminders are working.",
         click=f"{settings.base_url}/log",
         tags=["white_check_mark"],
     )
@@ -144,11 +144,10 @@ def categories_page(request: Request, session: SessionDep, notice: str | None = 
 def add_category(
     session: SessionDep,
     name: Annotated[str, Form()],
-    color: Annotated[str, Form()],
     score: Annotated[int, Form()],
     icon: Annotated[str, Form()] = "",
 ):
-    cat = catalog.create_category(session, name, icon, color, score)
+    cat = catalog.create_category(session, name, icon, score)
     return _redirect("/settings/categories", f"Added {cat.name}")
 
 
@@ -157,11 +156,10 @@ def edit_category(
     session: SessionDep,
     category_id: int,
     name: Annotated[str, Form()],
-    color: Annotated[str, Form()],
     score: Annotated[int, Form()],
     icon: Annotated[str, Form()] = "",
 ):
-    cat = catalog.update_category(session, category_id, name, icon, color, score)
+    cat = catalog.update_category(session, category_id, name, icon, score)
     return _redirect("/settings/categories", f"Saved {cat.name}")
 
 

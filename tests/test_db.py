@@ -49,7 +49,7 @@ def test_naive_datetime_is_rejected(session):
 
 
 def test_score_out_of_range_is_rejected(session):
-    session.add(Category(name="Bad", color="#000000", score=3))
+    session.add(Category(name="Bad", score=3))
     with pytest.raises(IntegrityError):
         session.commit()
 

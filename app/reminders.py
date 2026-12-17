@@ -42,9 +42,7 @@ def build_reminder(session: Session, now: datetime, tz: ZoneInfo, base_url: str)
         actions.append(HttpAction(f"↻ {cat.name}", api, {"slot": key, "category_id": cat.id}))
     exclude = {prev.category_id} if prev else set()
     for cat in top_categories(session, now, 3 - len(actions), exclude=exclude):
-        actions.append(
-            HttpAction(f"{cat.icon} {cat.name}".strip(), api, {"slot": key, "category_id": cat.id})
-        )
+        actions.append(HttpAction(cat.name, api, {"slot": key, "category_id": cat.id}))
 
     others = len(pending_slots(session, now, tz)) - 1
     message = f"What did you do {_hm(slot, tz)}–{_hm(slot + SLOT, tz)}?"

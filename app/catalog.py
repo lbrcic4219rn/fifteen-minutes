@@ -2,7 +2,6 @@
 
 import csv
 import io
-import re
 from collections.abc import Iterator
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -14,7 +13,6 @@ from app.models import Category, Entry, Goal
 from app.services import ValidationError
 from app.slots import SLOT
 
-COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_GOAL_HOURS = 24 * 31
 
 
@@ -31,8 +29,8 @@ def entry_counts(session: Session) -> dict[int, int]:
 
 
 def _clean_category(
-    session: Session, name: str, icon: str, color: str, score: int, own_id: int | None = None
-) -> tuple[str, str, str, int]:
+    session: Session, name: str, icon: str, score: int, own_id: int | None = None
+) -> tuple[str, str, int]:
     name = name.strip()
     icon = icon.strip()
     if not name:
@@ -41,8 +39,6 @@ def _clean_category(
         raise ValidationError("Category name can be at most 60 characters")
     if len(icon) > 16:
         raise ValidationError("Icon is too long; use one emoji")
-    if not COLOR_RE.match(color):
-        raise ValidationError("Color must look like #2563eb")
     if score not in (-2, -1, 0, 1, 2):
         raise ValidationError("Score must be between -2 and +2")
     clash = session.scalars(
@@ -50,13 +46,13 @@ def _clean_category(
     ).first()
     if clash is not None and clash.id != own_id:
         raise ValidationError(f"A category called {name!r} already exists")
-    return name, icon, color.lower(), score
+    return name, icon, score
 
 
-def create_category(session: Session, name: str, icon: str, color: str, score: int) -> Category:
-    name, icon, color, score = _clean_category(session, name, icon, color, score)
+def create_category(session: Session, name: str, icon: str, score: int) -> Category:
+    name, icon, score = _clean_category(session, name, icon, score)
     last = session.scalar(select(func.max(Category.sort_order))) or 0
-    cat = Category(name=name, icon=icon, color=color, score=score, sort_order=last + 1)
+    cat = Category(name=name, icon=icon, score=score, sort_order=last + 1)
     session.add(cat)
     session.commit()
     return cat
@@ -70,12 +66,10 @@ def _get_category(session: Session, category_id: int) -> Category:
 
 
 def update_category(
-    session: Session, category_id: int, name: str, icon: str, color: str, score: int
+    session: Session, category_id: int, name: str, icon: str, score: int
 ) -> Category:
     cat = _get_category(session, category_id)
-    cat.name, cat.icon, cat.color, cat.score = _clean_category(
-        session, name, icon, color, score, own_id=cat.id
-    )
+    cat.name, cat.icon, cat.score = _clean_category(session, name, icon, score, own_id=cat.id)
     session.commit()
     return cat
 

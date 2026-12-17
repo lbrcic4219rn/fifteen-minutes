@@ -32,7 +32,7 @@ productivity analytics. Runs on the homelab, reachable over LAN and Tailscale/Wi
 ## Data model
 
 ```
-categories   id, name, color, icon, score (-2..+2), sort_order, archived
+categories   id, name, icon, score (-2..+2), sort_order, archived
 entries      slot_start (PK, UTC), category_id, note, source (manual|notification|range|snooze), updated_at
 snoozes      id, start, end, category_id (nullable), created_at
 sleep_overrides  date (PK), sleep_start, wake_time      -- overrides the default for that night
@@ -55,7 +55,7 @@ Entertainment −1, Social media −2.
    `/log?slot=…`.
 3. **Log page**: a big category grid (one tap), a "Same as before" button and an optional
    note field. It shows the oldest unlogged slots of today first.
-4. **Fill a range**: the day view shows 15-minute blocks (logged ones in their category color,
+4. **Fill a range**: the day view shows 15-minute blocks (logged ones colored by their category's score,
    empty ones gray). Tap the start block and the end block, pick a category, and the
    whole range is filled.
 5. **Edit**: tap any logged block to change it.
@@ -92,7 +92,7 @@ Settings → Dashboard, and the toggles are saved.
 
 ## Settings pages
 
-Categories (CRUD, color, score, reorder, archive), sleep window, goals, dashboard
+Categories (CRUD, score, reorder, archive; the color follows the score: red bad, gray neutral, green good), sleep window, goals, dashboard
 toggles, ntfy topic/test button, CSV export (`/export.csv?from=&to=`).
 
 ## Deployment

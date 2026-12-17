@@ -25,33 +25,40 @@ def cat(session, name):
 
 
 def test_create_category_goes_last(seeded):
-    c = catalog.create_category(seeded, "  Reading ", "📖", "#ABCDEF", 1)
-    assert (c.name, c.icon, c.color, c.score) == ("Reading", "📖", "#abcdef", 1)
+    c = catalog.create_category(seeded, "  Reading ", "📖", 1)
+    assert (c.name, c.icon, c.score) == ("Reading", "📖", 1)
     assert catalog.all_categories(seeded)[-1].id == c.id
 
 
+def test_category_color_follows_score(seeded):
+    c = catalog.create_category(seeded, "Reading", "", 1)
+    assert c.color == "var(--lvl-p1)"
+    catalog.update_category(seeded, c.id, "Reading", "", -2)
+    assert c.color == "var(--lvl-n2)"
+
+
 @pytest.mark.parametrize(
-    ("name", "icon", "color", "score"),
+    ("name", "icon", "score"),
     [
-        ("", "", "#000000", 0),
-        ("x" * 61, "", "#000000", 0),
-        ("Ok", "", "red", 0),
-        ("Ok", "", "#000000", 3),
-        ("deep WORK", "", "#000000", 0),  # duplicate, case-insensitive
-        ("Ok", "🙂" * 17, "#000000", 0),
+        ("", "", 0),
+        ("x" * 61, "", 0),
+        ("Ok", "", 3),
+        ("Ok", "", -3),
+        ("deep WORK", "", 0),  # duplicate, case-insensitive
+        ("Ok", "🙂" * 17, 0),
     ],
 )
-def test_create_category_validation(seeded, name, icon, color, score):
+def test_create_category_validation(seeded, name, icon, score):
     with pytest.raises(ValidationError):
-        catalog.create_category(seeded, name, icon, color, score)
+        catalog.create_category(seeded, name, icon, score)
 
 
 def test_update_category_can_keep_its_own_name(seeded):
     work = cat(seeded, "Deep work")
-    catalog.update_category(seeded, work.id, "Deep work", "🧠", "#111111", 1)
+    catalog.update_category(seeded, work.id, "Deep work", "🧠", 1)
     assert (work.icon, work.score) == ("🧠", 1)
     with pytest.raises(ValidationError):
-        catalog.update_category(seeded, work.id, "Learning", "", "#111111", 1)
+        catalog.update_category(seeded, work.id, "Learning", "", 1)
 
 
 def test_move_category(seeded):
@@ -158,15 +165,11 @@ def test_export_csv(seeded):
 def test_categories_page_and_add_edit(client):
     r = client.get("/settings/categories")
     assert r.status_code == 200 and "Deep work" in r.text
-    r = client.post(
-        "/settings/categories",
-        data={"name": "Reading", "icon": "📖", "color": "#123456", "score": "1"},
-    )
+    assert 'type="color"' not in r.text  # color comes from the score
+    r = client.post("/settings/categories", data={"name": "Reading", "icon": "📖", "score": "1"})
     assert "Added Reading" in r.text
-    assert "📖 Reading" in client.get("/log?slot=2026-12-17T09:00Z").text
-    r = client.post(
-        "/settings/categories", data={"name": "reading", "color": "#123456", "score": "1"}
-    )
+    assert "Log as Reading" in client.get("/log?slot=2026-12-17T09:00Z").text
+    r = client.post("/settings/categories", data={"name": "reading", "score": "1"})
     assert r.status_code == 400
 
 

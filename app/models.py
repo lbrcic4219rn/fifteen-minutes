@@ -45,17 +45,32 @@ class Base(DeclarativeBase):
     pass
 
 
+SCORE_COLORS = {
+    -2: "var(--lvl-n2)",
+    -1: "var(--lvl-n1)",
+    0: "var(--lvl-0)",
+    1: "var(--lvl-p1)",
+    2: "var(--lvl-p2)",
+}
+
+
 class Category(Base):
     __tablename__ = "categories"
     __table_args__ = (CheckConstraint("score BETWEEN -2 AND 2", name="score_range"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(60), unique=True)
-    color: Mapped[str] = mapped_column(String(7))  # "#rrggbb"
     icon: Mapped[str] = mapped_column(String(16), default="")
     score: Mapped[int] = mapped_column(default=0)
     sort_order: Mapped[int] = mapped_column(default=0)
     archived: Mapped[bool] = mapped_column(default=False)
+
+    @property
+    def color(self) -> str:
+        """CSS color for this category, set by its score (red -2 ... gray 0 ... blue +2).
+
+        A CSS variable, so it follows the light/dark theme (see style.css)."""
+        return SCORE_COLORS[self.score]
 
 
 class Entry(Base):
