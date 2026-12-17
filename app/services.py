@@ -4,13 +4,14 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Category, Entry, Setting, SleepOverride, Snooze
 from app.slots import (
     SLOT,
     SleepWindow,
+    ceil_slot,
     day_slots,
     floor_slot,
     is_asleep,
@@ -222,3 +223,187 @@ def build_day(session: Session, day: date, tz: ZoneInfo, now: datetime) -> DayVi
         awake=len(awake_slots),
         logged=sum(1 for s in awake_slots if s.entry is not None),
     )
+
+
+# --- sleep settings -------------------------------------------------------
+
+
+def current_night(now: datetime, tz: ZoneInfo) -> date:
+    """The night you are heading into (or in). Before noon it is still last night."""
+    local = now.astimezone(tz)
+    return local.date() if local.time() >= time(12) else local.date() - timedelta(days=1)
+
+
+def set_default_sleep(session: Session, window: SleepWindow) -> None:
+    value = {
+        "sleep_start": window.sleep_start.strftime("%H:%M"),
+        "wake_time": window.wake_time.strftime("%H:%M"),
+    }
+    setting = session.get(Setting, "sleep_window")
+    if setting is None:
+        session.add(Setting(key="sleep_window", value=value))
+    else:
+        setting.value = value
+    session.commit()
+
+
+def set_sleep_override(session: Session, night: date, window: SleepWindow) -> None:
+    override = session.get(SleepOverride, night) or SleepOverride(date=night)
+    override.sleep_start = window.sleep_start
+    override.wake_time = window.wake_time
+    session.merge(override)
+    session.commit()
+
+
+def delete_sleep_override(session: Session, night: date) -> None:
+    session.execute(delete(SleepOverride).where(SleepOverride.date == night))
+    session.commit()
+
+
+def sleep_overrides_from(session: Session, start: date) -> list[SleepOverride]:
+    return list(
+        session.scalars(
+            select(SleepOverride).where(SleepOverride.date >= start).order_by(SleepOverride.date)
+        )
+    )
+
+
+# --- notification helpers -------------------------------------------------
+
+
+def top_categories(
+    session: Session,
+    now: datetime,
+    n: int,
+    exclude: set[int] | None = None,
+    days: int = 14,
+) -> list[Category]:
+    """The `n` most-logged active categories of the last `days`, topped up with the
+    first categories in sort order when there is not enough history."""
+    exclude = set(exclude or ())
+    counts = session.execute(
+        select(Entry.category_id, func.count().label("n"))
+        .where(Entry.slot_start >= now - timedelta(days=days), Entry.slot_start < now)
+        .group_by(Entry.category_id)
+        .order_by(func.count().desc(), Entry.category_id)
+    ).all()
+    active = {c.id: c for c in active_categories(session)}
+    picked: list[Category] = []
+    for cat_id, _ in counts:
+        if cat_id in active and cat_id not in exclude and len(picked) < n:
+            picked.append(active[cat_id])
+            exclude.add(cat_id)
+    for cat in active.values():
+        if len(picked) >= n:
+            break
+        if cat.id not in exclude:
+            picked.append(cat)
+            exclude.add(cat.id)
+    return picked
+
+
+# --- snooze ---------------------------------------------------------------
+
+MAX_SNOOZE = timedelta(hours=24)
+
+
+def active_snooze(session: Session, now: datetime) -> Snooze | None:
+    """The snooze covering `now`, if any."""
+    return session.scalars(
+        select(Snooze)
+        .where(Snooze.start <= now, Snooze.end > now)
+        .order_by(Snooze.end.desc())
+        .limit(1)
+    ).first()
+
+
+def snooze_end_for_until(until: time, now: datetime, tz: ZoneInfo) -> datetime:
+    """The next local occurrence of `until` after `now` (today, or tomorrow if already past)."""
+    local_now = now.astimezone(tz)
+    end = datetime.combine(local_now.date(), until, tzinfo=tz)
+    if end <= local_now:
+        end = datetime.combine(local_now.date() + timedelta(days=1), until, tzinfo=tz)
+    return end
+
+
+def create_snooze(
+    session: Session,
+    now: datetime,
+    end: datetime,
+    tz: ZoneInfo,
+    category_id: int | None = None,
+) -> Snooze:
+    """Snooze reminders from the current slot until `end` (rounded up to a slot boundary).
+
+    The slot in progress is included, so its reminder is skipped too. A snooze that is
+    already active is replaced by the new one.
+    """
+    if category_id is not None:
+        require_category(session, category_id)
+    start = floor_slot(now)
+    end = ceil_slot(end)
+    if end <= now:
+        raise ValidationError("Snooze must end in the future")
+    if end - now > MAX_SNOOZE:
+        raise ValidationError("Snooze can be at most 24 hours")
+    current = active_snooze(session, now)
+    if current is not None:
+        _stop_snooze(session, current, now, tz)
+    snooze = Snooze(start=start, end=end, category_id=category_id)
+    session.add(snooze)
+    session.commit()
+    return snooze
+
+
+def _stop_snooze(session: Session, snooze: Snooze, now: datetime, tz: ZoneInfo) -> None:
+    # Pre-fill what has already ended first, so ending early never loses those slots.
+    if snooze.category_id is not None:
+        _prefill(session, snooze, now, tz)
+    # The slot in progress is no longer snoozed, so you get asked about it.
+    new_end = floor_slot(now)
+    if new_end <= snooze.start:
+        session.delete(snooze)
+    else:
+        snooze.end = new_end
+
+
+def end_snooze(session: Session, now: datetime, tz: ZoneInfo) -> bool:
+    snooze = active_snooze(session, now)
+    if snooze is None:
+        return False
+    _stop_snooze(session, snooze, now, tz)
+    session.commit()
+    return True
+
+
+def _prefill(session: Session, snooze: Snooze, now: datetime, tz: ZoneInfo) -> int:
+    """Log the ended, awake, unlogged slots of a snooze with its category."""
+    sleep = load_sleep_config(session)
+    until = min(snooze.end, floor_slot(now))  # only slots that have fully ended
+    if until <= snooze.start:
+        return 0
+    logged = entries_between(session, snooze.start, until)
+    filled = 0
+    for s in iter_slots(snooze.start, until):
+        if s not in logged and not sleep.asleep(s, tz):
+            upsert_entry(session, s, snooze.category_id, "", "snooze")
+            filled += 1
+    return filled
+
+
+def apply_snooze_prefills(
+    session: Session, now: datetime, tz: ZoneInfo, lookback: timedelta = timedelta(days=2)
+) -> int:
+    """Fill ended slots of recent snoozes that have a category. Idempotent; never
+    overwrites an entry you logged yourself."""
+    snoozes = session.scalars(
+        select(Snooze).where(
+            Snooze.category_id.is_not(None),
+            Snooze.end > now - lookback,
+            Snooze.start < now,
+        )
+    ).all()
+    filled = sum(_prefill(session, s, now, tz) for s in snoozes)
+    if filled:
+        session.commit()
+    return filled

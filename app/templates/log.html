@@ -7,6 +7,8 @@
   <strong>{{ just_logged.category.icon }} {{ just_logged.category.name }}</strong></p>
 {% endif %}
 
+{% with next_url = "/log" %}{% include "_snooze.html" %}{% endwith %}
+
 {% if target %}
 <form method="post" action="/log" class="log-form">
   <input type="hidden" name="slot" value="{{ target | slot_key }}">
@@ -49,5 +51,8 @@
   <p><a href="/day">Open day view</a></p>
 </section>
 {% endif %}
+
+<p class="tonight muted">🌙 Tonight: {{ tonight_window.sleep_start.strftime('%H:%M') }} →
+  {{ tonight_window.wake_time.strftime('%H:%M') }} · <a href="/settings#sleep">change</a></p>
 
 {% endblock %}

@@ -8,7 +8,16 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import Entry
-from app.services import active_categories, log_slot, pending_slots, previous_entry
+from app.services import (
+    active_categories,
+    active_snooze,
+    apply_snooze_prefills,
+    current_night,
+    load_sleep_config,
+    log_slot,
+    pending_slots,
+    previous_entry,
+)
 from app.slots import floor_slot
 from app.web import get_now, get_tz, parse_slot, slot_key, templates
 
@@ -28,6 +37,7 @@ def log_page(
     slot: str | None = None,
     logged: str | None = None,
 ):
+    apply_snooze_prefills(session, now, tz)
     pending = pending_slots(session, now, tz)
     if slot:
         target = parse_slot(slot)
@@ -39,6 +49,8 @@ def log_page(
     just_logged = session.get(Entry, parse_slot(logged)) if logged else None
     existing = session.get(Entry, target) if target else None
     previous = previous_entry(session, target) if target else None
+    sleep = load_sleep_config(session)
+    night = current_night(now, tz)
     return templates.TemplateResponse(
         request,
         "log.html",
@@ -51,6 +63,8 @@ def log_page(
             "just_logged": just_logged,
             "current_slot": floor_slot(now),
             "today": now.astimezone(tz).date().isoformat(),
+            "tonight_window": sleep.overrides.get(night, sleep.default),
+            "snooze": active_snooze(session, now),
         },
     )
 

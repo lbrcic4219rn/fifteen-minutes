@@ -7,7 +7,15 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.services import ValidationError, active_categories, build_day, clear_range, fill_range
+from app.services import (
+    ValidationError,
+    active_categories,
+    active_snooze,
+    apply_snooze_prefills,
+    build_day,
+    clear_range,
+    fill_range,
+)
 from app.web import get_now, get_tz, parse_slot, templates
 
 router = APIRouter()
@@ -35,6 +43,7 @@ def day_page(
     date: str | None = None,
 ):
     day = _parse_day(date, now, tz)
+    apply_snooze_prefills(session, now, tz)
     today = now.astimezone(tz).date()
     return templates.TemplateResponse(
         request,
@@ -45,6 +54,7 @@ def day_page(
             "prev_day": (day - timedelta(days=1)).isoformat(),
             "next_day": (day + timedelta(days=1)).isoformat() if day < today else None,
             "is_today": day == today,
+            "snooze": active_snooze(session, now),
         },
     )
 

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Settings · fifteen-minutes{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{% if notice %}<p class="flash">✓ {{ notice }}</p>{% endif %}
+{% if error %}<p class="flash error">⚠ {{ error }}</p>{% endif %}
+
+<section class="card" id="sleep">
+  <h2>🌙 Sleep</h2>
+  <p class="muted">No reminders while you sleep, and sleep is left out of all stats.</p>
+
+  <h3>Tonight ({{ tonight.strftime('%a %-d %b') }})</h3>
+  <form method="post" action="/settings/sleep/override" class="row-form">
+    <input type="hidden" name="night" value="{{ tonight.isoformat() }}">
+    <label>Bedtime <input type="time" name="sleep_start" required
+           value="{{ tonight_window.sleep_start.strftime('%H:%M') }}"></label>
+    <label>Wake up <input type="time" name="wake_time" required
+           value="{{ tonight_window.wake_time.strftime('%H:%M') }}"></label>
+    <button type="submit" class="primary-btn">Save for tonight</button>
+  </form>
+
+  <h3>Default</h3>
+  <form method="post" action="/settings/sleep/default" class="row-form">
+    <label>Bedtime <input type="time" name="sleep_start" required
+           value="{{ default.sleep_start.strftime('%H:%M') }}"></label>
+    <label>Wake up <input type="time" name="wake_time" required
+           value="{{ default.wake_time.strftime('%H:%M') }}"></label>
+    <button type="submit" class="primary-btn">Save default</button>
+  </form>
+
+  <h3>Another night</h3>
+  <form method="post" action="/settings/sleep/override" class="row-form">
+    <label>Night of <input type="date" name="night" required min="{{ tonight.isoformat() }}"></label>
+    <label>Bedtime <input type="time" name="sleep_start" required value="{{ default.sleep_start.strftime('%H:%M') }}"></label>
+    <label>Wake up <input type="time" name="wake_time" required value="{{ default.wake_time.strftime('%H:%M') }}"></label>
+    <button type="submit" class="primary-btn">Add override</button>
+  </form>
+
+  {% if overrides %}
+  <h3>Upcoming overrides</h3>
+  <ul class="override-list">
+    {% for o in overrides %}
+    <li>
+      <span><strong>{{ o.date.strftime('%a %-d %b') }}</strong> ·
+        {{ o.sleep_start.strftime('%H:%M') }} → {{ o.wake_time.strftime('%H:%M') }}</span>
+      <form method="post" action="/settings/sleep/override/delete">
+        <input type="hidden" name="night" value="{{ o.date.isoformat() }}">
+        <button type="submit" class="link-btn">Remove</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="muted small">A bedtime before noon (e.g. 01:00) counts as the night that started the evening before.</p>
+</section>
+
+<section class="card" id="notifications">
+  <h2>🔔 Notifications</h2>
+  <dl class="config">
+    <dt>ntfy server</dt><dd><code>{{ config.ntfy_url }}</code></dd>
+    <dt>Topic</dt><dd><code>{{ config.ntfy_topic }}</code></dd>
+    <dt>App address (for buttons)</dt><dd><code>{{ config.base_url }}</code></dd>
+    <dt>Reminders</dt><dd>{{ 'on, every 15 minutes while awake' if config.reminders_enabled else 'off' }}</dd>
+  </dl>
+  <p class="muted small">Set these with the <code>NTFY_URL</code>, <code>NTFY_TOPIC</code>,
+    <code>PUBLIC_URL</code> and <code>REMINDERS_ENABLED</code> environment variables.</p>
+  <details>
+    <summary>Phone setup</summary>
+    <ol>
+      <li>Install the <strong>ntfy</strong> app (Android or iOS).</li>
+      <li>In its settings, set the default server to <code>{{ config.ntfy_url }}</code>
+        (must be reachable from the phone, e.g. over Tailscale).</li>
+      <li>Subscribe to the topic <code>{{ config.ntfy_topic }}</code>.</li>
+      <li>Send a test notification below.</li>
+    </ol>
+  </details>
+  <form method="post" action="/settings/notify-test">
+    <button type="submit" class="primary-btn">Send test notification</button>
+  </form>
+</section>
+{% endblock %}

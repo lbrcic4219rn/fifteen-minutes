@@ -44,6 +44,12 @@ def floor_slot(dt: datetime) -> datetime:
     return utc.replace(minute=utc.minute - utc.minute % 15, second=0, microsecond=0)
 
 
+def ceil_slot(dt: datetime) -> datetime:
+    """The first slot boundary at or after `dt`, in UTC."""
+    floor = floor_slot(dt)
+    return floor if floor == dt.astimezone(UTC) else floor + SLOT
+
+
 def slot_end(slot: datetime) -> datetime:
     return slot + SLOT
 

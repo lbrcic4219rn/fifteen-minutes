@@ -3,9 +3,15 @@
   "configurations": [
     {
       "name": "app",
-      "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["REMINDERS_ENABLED=false", "uv", "run", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
       "port": 8000
+    },
+    {
+      "name": "app-scratch",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["REMINDERS_ENABLED=false", "DATABASE_URL=sqlite:////private/tmp/claude-501/s/588429024015/scratchpad/preview.db", "uv", "run", "uvicorn", "app.main:app", "--port", "8020"],
+      "port": 8020
     }
   ]
 }

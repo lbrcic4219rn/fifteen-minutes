@@ -1,0 +1,36 @@
+{# Snooze banner when active, otherwise the snooze controls. Expects `snooze`, `categories`, `next_url`. #}
+{% if snooze %}
+<div class="snooze-banner">
+  <span>😴 Snoozed until <strong>{{ snooze.end | hm }}</strong>{% if snooze.category %}
+    · logging as {{ snooze.category.icon }} {{ snooze.category.name }}{% endif %}</span>
+  <form method="post" action="/snooze/end">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <button type="submit" class="link-btn">End now</button>
+  </form>
+</div>
+{% else %}
+<details class="snooze-box">
+  <summary>😴 Snooze reminders</summary>
+  <form method="post" action="/snooze">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label class="snooze-cat">
+      <span>While snoozed</span>
+      <select name="category_id">
+        <option value="">Don't log, I'll fill it in later</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}">Log as {{ c.icon }} {{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="snooze-quick">
+      <button type="submit" name="minutes" value="30">30 min</button>
+      <button type="submit" name="minutes" value="60">1 h</button>
+      <button type="submit" name="minutes" value="120">2 h</button>
+    </div>
+    <div class="snooze-until">
+      <label>Until <input type="time" name="until"></label>
+      <button type="submit" class="primary-btn">Snooze until</button>
+    </div>
+  </form>
+</details>
+{% endif %}

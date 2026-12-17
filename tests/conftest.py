@@ -34,6 +34,8 @@ def seeded(session) -> Session:
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'web.db'}")
     monkeypatch.setenv("TZ", "Europe/Belgrade")
+    monkeypatch.setenv("REMINDERS_ENABLED", "false")
+    monkeypatch.setenv("PUBLIC_URL", "http://homelab:8000")
     get_settings.cache_clear()
     get_engine.cache_clear()
 

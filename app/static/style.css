@@ -141,3 +141,63 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .sheet .cat-name { font-size: 0.75rem; font-weight: 600; line-height: 1.1; }
 .sheet .note { margin-top: 0.6rem; }
+
+/* Settings */
+h2 { font-size: 1.2rem; margin: 0 0 0.3rem; }
+h3 { font-size: 0.95rem; margin: 1.2rem 0 0.4rem; }
+.small { font-size: 0.8rem; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1rem; margin: 1rem 0;
+}
+.flash.error {
+  background: color-mix(in srgb, var(--danger) 15%, var(--card));
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+.row-form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
+.row-form label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 0.2rem; }
+input[type="time"], input[type="date"] {
+  padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--fg); font: inherit;
+}
+.primary-btn {
+  padding: 0.55rem 0.9rem; border-radius: 8px; border: none;
+  background: var(--accent); color: white; font-weight: 600;
+}
+.override-list { list-style: none; padding: 0; margin: 0; }
+.override-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.4rem 0; border-bottom: 1px solid var(--border);
+}
+.config { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; font-size: 0.9rem; }
+.config dt { color: var(--muted); }
+.config dd { margin: 0; word-break: break-all; }
+details { margin: 0.8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+.tonight { margin-top: 1.5rem; }
+
+/* Snooze */
+.snooze-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 0.8rem; margin: 0.5rem 0 1rem; border-radius: var(--radius);
+  background: color-mix(in srgb, #7c3aed 14%, var(--card));
+  border: 1px solid color-mix(in srgb, #7c3aed 40%, transparent);
+}
+.snooze-box {
+  margin: 0.5rem 0 1rem; padding: 0.6rem 0.8rem; border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--border);
+}
+.snooze-box[open] summary { margin-bottom: 0.7rem; }
+.snooze-cat { display: block; }
+.snooze-cat span { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.2rem; }
+select {
+  width: 100%; padding: 0.55rem; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--fg); font: inherit;
+}
+.snooze-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin: 0.7rem 0; }
+.snooze-quick button {
+  padding: 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+  font-weight: 600;
+}
+.snooze-until { display: flex; gap: 0.5rem; align-items: flex-end; }
+.snooze-until label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 0.2rem; }
