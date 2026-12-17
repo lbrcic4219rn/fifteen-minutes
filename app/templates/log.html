@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Log · fifteen-minutes{% endblock %}
+{% block content %}
+
+{% if just_logged %}
+<p class="flash">✓ {{ just_logged.slot_start | slot_range }} logged as
+  <strong>{{ just_logged.category.icon }} {{ just_logged.category.name }}</strong></p>
+{% endif %}
+
+{% if target %}
+<form method="post" action="/log" class="log-form">
+  <input type="hidden" name="slot" value="{{ target | slot_key }}">
+  <header class="log-head">
+    <p class="muted">{{ target | long_date }}{% if target == current_slot %} · in progress{% endif %}</p>
+    <h1>{{ target | slot_range }}</h1>
+    {% if existing %}
+    <p class="muted">Currently: {{ existing.category.icon }} {{ existing.category.name }}</p>
+    {% endif %}
+  </header>
+
+  {% if previous %}
+  <button type="submit" name="category_id" value="{{ previous.category_id }}"
+          class="same-btn" style="--cat: {{ previous.category.color }}">
+    ↻ Same as before: <strong>{{ previous.category.icon }} {{ previous.category.name }}</strong>
+  </button>
+  {% endif %}
+
+  {% with selected_id = existing.category_id if existing else None %}
+    {% include "_category_grid.html" %}
+  {% endwith %}
+
+  <label class="note">
+    <span>Note (optional)</span>
+    <input type="text" name="note" maxlength="500" autocomplete="off"
+           value="{{ existing.note if existing else '' }}" placeholder="e.g. Project X refactor">
+  </label>
+</form>
+
+{% if pending_count %}
+<p class="pending">{{ pending_count }} more unlogged slot{{ 's' if pending_count != 1 }} in the last 24 h ·
+  <a href="/day?date={{ today }}">fill in day view →</a></p>
+{% endif %}
+
+{% else %}
+<section class="caught-up">
+  <h1>All caught up 🎉</h1>
+  <p class="muted">Every slot that has ended is logged.</p>
+  <p><a class="button" href="/log?slot={{ current_slot | slot_key }}">Log the current slot ({{ current_slot | slot_range }})</a></p>
+  <p><a href="/day">Open day view</a></p>
+</section>
+{% endif %}
+
+{% endblock %}

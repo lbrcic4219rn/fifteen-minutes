@@ -8,3 +8,4 @@ ntfy/
 *.db
 *.db-*
 .env
+.claude/settings.local.json

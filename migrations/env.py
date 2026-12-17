@@ -2,19 +2,20 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from app.db import engine
+from app.db import get_engine
 from app.models import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep uvicorn/app loggers alive when migrations run at startup.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=str(engine.url),
+        url=str(get_engine().url),
         target_metadata=target_metadata,
         literal_binds=True,
         render_as_batch=True,
@@ -29,7 +30,7 @@ def run_migrations_online() -> None:
     if connection is not None:
         _run(connection)
     else:
-        with engine.connect() as conn:
+        with get_engine().connect() as conn:
             _run(conn)
 
 

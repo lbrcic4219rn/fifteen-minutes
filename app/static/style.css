@@ -1,0 +1,143 @@
+:root {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --empty: #e2e8f0;
+  --accent: #2563eb;
+  --danger: #dc2626;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1120;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --card: #131c2e;
+    --border: #1e293b;
+    --empty: #1e293b;
+    --accent: #60a5fa;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 640px; margin: 0 auto; padding: 1rem 1rem 14rem; }
+a { color: var(--accent); }
+h1 { margin: 0.2rem 0; font-size: 1.6rem; }
+.muted { color: var(--muted); margin: 0.2rem 0; font-size: 0.9rem; }
+
+.topnav {
+  display: flex; gap: 0.25rem; padding: 0.5rem 1rem;
+  background: var(--card); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 5;
+}
+.topnav a {
+  padding: 0.5rem 0.9rem; border-radius: 8px; text-decoration: none; color: var(--muted);
+  font-weight: 600;
+}
+.topnav a.active { background: var(--empty); color: var(--fg); }
+
+.flash {
+  background: color-mix(in srgb, #16a34a 15%, var(--card));
+  border: 1px solid color-mix(in srgb, #16a34a 40%, transparent);
+  padding: 0.6rem 0.8rem; border-radius: var(--radius);
+}
+
+.log-head { margin: 0.5rem 0 1rem; }
+.log-head h1 { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.same-btn {
+  display: block; width: 100%; padding: 1rem; margin-bottom: 1rem;
+  border-radius: var(--radius); border: 2px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 18%, var(--card)); font-size: 1.05rem;
+}
+
+.cat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem;
+}
+.cat-btn {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.8rem 0.7rem;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  border-left: 6px solid var(--cat); background: var(--card); text-align: left;
+  min-height: 3.2rem;
+}
+.cat-btn:hover, .cat-btn:focus-visible { background: color-mix(in srgb, var(--cat) 12%, var(--card)); }
+.cat-btn.selected { background: color-mix(in srgb, var(--cat) 25%, var(--card)); border-color: var(--cat); }
+.cat-icon { font-size: 1.3rem; }
+.cat-name { font-weight: 600; font-size: 0.95rem; }
+
+.note { display: block; margin-top: 1rem; }
+.note span { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+.note input {
+  width: 100%; padding: 0.7rem; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--fg); font: inherit;
+}
+
+.pending { margin-top: 1.5rem; }
+.caught-up { text-align: center; margin-top: 3rem; }
+.button {
+  display: inline-block; padding: 0.7rem 1rem; border-radius: var(--radius);
+  background: var(--accent); color: white; text-decoration: none; font-weight: 600;
+}
+
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.day-head > div { text-align: center; }
+.day-head h1 { font-size: 1.3rem; }
+.nav-arrow {
+  font-size: 2rem; text-decoration: none; padding: 0 0.8rem; line-height: 1;
+}
+.nav-arrow.disabled { color: var(--border); }
+.hint { text-align: center; margin: 0.6rem 0 1rem; }
+
+.day-grid { display: flex; flex-direction: column; gap: 4px; }
+.hour-row { display: grid; grid-template-columns: 2.2rem repeat(4, 1fr); gap: 4px; align-items: stretch; }
+.hour-label { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; align-self: center; }
+.slot {
+  position: relative; height: 2.6rem; border-radius: 6px; border: 2px solid transparent;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.slot.empty { background: var(--empty); border: 2px dashed var(--border); }
+.slot.empty.snoozed {
+  background: repeating-linear-gradient(45deg, var(--empty), var(--empty) 6px, var(--card) 6px, var(--card) 12px);
+}
+.slot.logged { background: var(--cat); }
+.slot.future { opacity: 0.35; cursor: default; }
+.slot.selected { outline: 3px solid var(--fg); outline-offset: 1px; }
+.slot-icon { font-size: 1.1rem; }
+.slot-note-dot {
+  position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%;
+  background: white; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3);
+}
+
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  max-height: 70vh; overflow-y: auto;
+  background: var(--card); border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.15);
+  padding: 1rem max(1rem, calc((100vw - 640px) / 2)) calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+}
+.sheet[hidden] { display: none; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.8rem; }
+.sheet-head strong { font-size: 1.3rem; }
+.link-btn { background: none; border: none; color: var(--accent); font-weight: 600; padding: 0.3rem; }
+.danger-btn {
+  margin-top: 1rem; width: 100%; padding: 0.7rem; border-radius: 8px;
+  border: 1px solid var(--danger); color: var(--danger); background: transparent; font-weight: 600;
+}
+.danger-btn[hidden] { display: none; }
+
+/* Compact category grid inside the bottom sheet so the selection stays visible. */
+.sheet { max-height: 60vh; }
+.sheet .cat-grid { grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+.sheet .cat-btn {
+  flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  padding: 0.4rem 0.3rem; min-height: 3.6rem; border-left-width: 1px;
+  border-top: 4px solid var(--cat); text-align: center;
+}
+.sheet .cat-name { font-size: 0.75rem; font-weight: 600; line-height: 1.1; }
+.sheet .note { margin-top: 0.6rem; }

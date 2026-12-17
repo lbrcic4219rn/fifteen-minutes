@@ -1,0 +1,11 @@
+{# Submit buttons, one per category. Expects `categories` and optional `selected_id`. #}
+<div class="cat-grid">
+  {% for c in categories %}
+  <button type="submit" name="category_id" value="{{ c.id }}"
+          class="cat-btn {{ 'selected' if selected_id == c.id }}"
+          style="--cat: {{ c.color }}">
+    <span class="cat-icon">{{ c.icon }}</span>
+    <span class="cat-name">{{ c.name }}</span>
+  </button>
+  {% endfor %}
+</div>

@@ -1,8 +1,9 @@
 from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy import Engine, create_engine, event
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
 
@@ -24,11 +25,13 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
-engine = make_engine(get_settings().database_url)
-SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+@lru_cache
+def get_engine() -> Engine:
+    """The app-wide engine, created on first use from DATABASE_URL."""
+    return make_engine(get_settings().database_url)
 
 
 def get_session() -> Iterator[Session]:
     """FastAPI dependency."""
-    with SessionLocal() as session:
+    with Session(get_engine(), expire_on_commit=False) as session:
         yield session

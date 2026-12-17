@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ view.day.strftime('%a %-d %b') }} · fifteen-minutes{% endblock %}
+{% block content %}
+
+<header class="day-head">
+  <a href="/day?date={{ prev_day }}" class="nav-arrow" aria-label="Previous day">‹</a>
+  <div>
+    <h1>{{ view.day.strftime('%A %-d %b') }}</h1>
+    <p class="muted">{{ view.logged }} / {{ view.awake }} awake slots logged
+      {% if view.awake %}({{ (100 * view.logged / view.awake) | round | int }}%){% endif %}
+      {% if not is_today %} · <a href="/day">Today</a>{% endif %}</p>
+  </div>
+  {% if next_day %}
+  <a href="/day?date={{ next_day }}" class="nav-arrow" aria-label="Next day">›</a>
+  {% else %}<span class="nav-arrow disabled">›</span>{% endif %}
+</header>
+
+<p class="hint muted">Tap a block to edit it. Tap two blocks to select everything between them.</p>
+
+<div class="day-grid" id="day-grid">
+  {% for hour, row in view.hours %}
+  <div class="hour-row" id="h{{ hour }}">
+    <span class="hour-label">{{ hour }}</span>
+    {% for s in row %}
+    <button type="button"
+            class="slot {{ 'logged' if s.entry else 'empty' }} {{ 'future' if s.future }} {{ 'snoozed' if s.snoozed }}"
+            {% if s.entry %}style="--cat: {{ s.entry.category.color }}"{% endif %}
+            {% if s.future %}disabled{% endif %}
+            data-slot="{{ s.start | slot_key }}"
+            data-label="{{ s.start | hm }}"
+            data-end-label="{{ (s.start | slot_range).split('–')[1] }}"
+            data-logged="{{ 1 if s.entry else 0 }}"
+            data-category="{{ s.entry.category_id if s.entry else '' }}"
+            data-note="{{ s.entry.note if s.entry else '' }}"
+            title="{{ s.start | slot_range }}{% if s.entry %} · {{ s.entry.category.name }}{% if s.entry.note %} — {{ s.entry.note }}{% endif %}{% endif %}">
+      {% if s.entry %}<span class="slot-icon">{{ s.entry.category.icon }}</span>{% if s.entry.note %}<span class="slot-note-dot"></span>{% endif %}{% endif %}
+    </button>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No awake slots on this day.</p>
+  {% endfor %}
+</div>
+
+<form method="post" action="/day/fill" class="sheet" id="sheet" hidden>
+  <input type="hidden" name="day" value="{{ view.day.isoformat() }}">
+  <input type="hidden" name="first" id="sheet-first">
+  <input type="hidden" name="last" id="sheet-last">
+  <div class="sheet-head">
+    <div>
+      <strong id="sheet-title"></strong>
+      <p class="muted" id="sheet-sub"></p>
+    </div>
+    <button type="button" class="link-btn" id="sheet-cancel">Cancel</button>
+  </div>
+  {% include "_category_grid.html" %}
+  <label class="note">
+    <span>Note (optional)</span>
+    <input type="text" name="note" id="sheet-note" maxlength="500" autocomplete="off">
+  </label>
+  <button type="submit" formaction="/day/clear" class="danger-btn" id="sheet-clear"
+          formnovalidate>Clear selected</button>
+</form>
+
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='day.js') }}"></script>{% endblock %}
