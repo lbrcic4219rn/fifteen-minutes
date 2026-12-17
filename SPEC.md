@@ -1,0 +1,140 @@
+# fifteen-minutes — Spec
+
+Self-hosted tracker for what you do in every 15-minute slot of your waking day, with
+productivity analytics. Runs on the homelab, reachable over LAN and Tailscale/WireGuard.
+
+## Decisions
+
+| Area | Choice |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, APScheduler |
+| Frontend | Server-rendered Jinja2 + HTMX, Chart.js for graphs, mobile-first CSS |
+| Database | SQLite (single file on a Docker volume) |
+| Reminders | Self-hosted ntfy, bundled in docker-compose |
+| Classification | User-defined categories, each with a score from -2 to +2 |
+| Sleep | Default sleep window plus per-day overrides; no reminders while asleep |
+| Snooze | Quick snooze (30m / 1h / 2h / until a time) with an optional pre-fill category |
+| Auth | None (single user, trusted LAN/VPN) |
+| Deploy | Docker Compose, x86_64 |
+| Timezone | `Europe/Belgrade` (set with the `TZ` env var) |
+| Export | CSV |
+| Tooling | `uv`, `ruff`, `pytest` |
+
+## Core concepts
+
+- **Slot**: a 15-minute interval identified by its start time (stored in UTC, shown in
+  local time). On DST days the day has 92 or 100 slots, which the app handles correctly.
+- **Awake window**: slots outside the sleep window. Only these slots get reminders and
+  count as "trackable" in the stats.
+- **Coverage**: the share of awake slots that are logged. Shown so the stats stay honest
+  when data is missing.
+
+## Data model
+
+```
+categories   id, name, color, icon, score (-2..+2), sort_order, archived
+entries      slot_start (PK, UTC), category_id, note, source (manual|notification|range|snooze), updated_at
+snoozes      id, start, end, category_id (nullable), created_at
+sleep_overrides  date (PK), sleep_start, wake_time      -- overrides the default for that night
+goals        id, category_id, period (day|week|month), comparator (gte|lte), hours, active
+settings     key, value (JSON)   -- default sleep window, dashboard widget toggles, ntfy topic…
+```
+
+Seeded categories (all editable): Deep work +2, Learning +2, Exercise +1, Chores +1,
+Admin/errands +1, Meeting 0, Commute 0, Eating 0, Social 0, Rest 0,
+Entertainment −1, Social media −2.
+
+## Logging
+
+1. **Reminder**: at each slot boundary (10:15) the scheduler checks whether the slot that
+   just ended (10:00–10:15) is awake, not snoozed and not yet logged. If all three are true,
+   it sends an ntfy notification: *"What did you do 10:00–10:15?"*
+2. **Notification actions** (ntfy allows at most 3): `[Same: <previous category>]`,
+   then your 2 most-used categories from the last 14 days. Each button is an HTTP POST to
+   the app, so you log without opening anything. Tapping the notification body opens
+   `/log?slot=…`.
+3. **Log page**: a big category grid (one tap), a "Same as before" button and an optional
+   note field. It shows the oldest unlogged slots of today first.
+4. **Fill a range**: the day view shows 15-minute blocks (logged ones in their category color,
+   empty ones gray). Tap the start block and the end block, pick a category, and the
+   whole range is filled.
+5. **Edit**: tap any logged block to change it.
+
+## Snooze
+
+- Quick buttons on the home page and log page: **30m, 1h, 2h, Until…** (time picker).
+- Optional category: if you set one, the covered slots are pre-filled as each one ends
+  (`source=snooze`, editable later). Without one, the slots are left empty for backfill.
+- An active snooze shows as a banner with an **End now** button.
+
+## Sleep
+
+- The default window comes from settings (e.g. 23:00 → 07:00, crossing midnight).
+- "Tonight / this morning" override on the home page: you set a different bedtime or
+  wake time for one specific date.
+- Sleep slots are not shown as gaps and are left out of all stats.
+
+## Dashboard
+
+Range selector (today / 7d / 30d / 90d / custom). Each widget has a toggle in
+Settings → Dashboard, and the toggles are saved.
+
+1. **Daily score + trend**: a line chart of the daily score, with a 7-day rolling average.
+   *Daily score* = average category score over logged slots, mapped from −2..+2 to 0–100.
+   *Productive hours* (slots with score > 0) are shown beside it.
+2. **Time per category**: a stacked bar chart per day/week plus a donut for the whole range.
+3. **Day heatmap**: rows = days, columns = 96 slots, colored by category or by score
+   (toggle). Shows *when* you are productive.
+4. **Goals**: progress bars, e.g. "Deep work ≥ 20h / week", "Social media ≤ 5h / week",
+   colored by on-track or off-track status.
+5. **Coverage**: logged ÷ awake slots for the range.
+
+## Settings pages
+
+Categories (CRUD, color, score, reorder, archive), sleep window, goals, dashboard
+toggles, ntfy topic/test button, CSV export (`/export.csv?from=&to=`).
+
+## Deployment
+
+```
+docker-compose.yml
+  app    build: .            port 8000   volume ./data:/data   env TZ, PUBLIC_URL, NTFY_URL, NTFY_TOPIC
+  ntfy   binwiederhier/ntfy  port 8080   volume ./ntfy:/var/cache/ntfy   (base-url = Tailscale/LAN hostname)
+```
+
+- `PUBLIC_URL` must be the Tailscale MagicDNS / LAN hostname so that notification buttons
+  work from the phone at home and away.
+- Phone setup: install the ntfy app → add server `http://<homelab>:8080` → subscribe to the topic.
+- APScheduler runs inside the app process (single worker), firing at :00/:15/:30/:45.
+
+## Project layout
+
+```
+app/
+  main.py            FastAPI app, routes mounted
+  config.py          pydantic-settings (env)
+  db.py, models.py   SQLAlchemy
+  slots.py           slot math, sleep/snooze/awake logic (pure, well-tested)
+  scheduler.py       reminder job + snooze pre-fill
+  notify.py          ntfy client
+  stats.py           aggregations for dashboard
+  routes/            log.py, day.py, dashboard.py, settings.py, api.py
+  templates/, static/
+migrations/          Alembic
+tests/
+Dockerfile, docker-compose.yml, pyproject.toml
+```
+
+## Milestones
+
+1. Skeleton: models, migrations, seed categories, slot logic + tests.
+2. Logging: log page, day view with range fill, edit, notes.
+3. Reminders: scheduler + ntfy with action buttons, sleep window and overrides.
+4. Snooze with pre-fill.
+5. Dashboard: 4 widgets, toggles, range selector.
+6. Settings pages, goals, CSV export.
+7. Docker Compose, README with phone setup.
+
+## Out of scope (for now)
+
+Multiple users, login, a native app, LLM auto-classification, JSON import/backups.
